@@ -1,3 +1,37 @@
+# 1.1.72-fix1.7
+
+## 中文
+
+- 版本 **1.1.72-fix1.7**。
+- **适配 `dsh 0.4.0-rc.1`**（兼容保留 `0.2.x`）：
+  - `package.json` 的 `dshTarget` 更新为 `0.4.0-rc.1`。
+  - **`lib/core.js` / `lib/host-clean.js` / `lib/identity.js`**：
+    - `targetFiles()` 新增 `preset-chat` 与 `tool-registry-ptc` 目标。
+    - 新增 `COMPLETE_PROMPT_WATERFALL_INJECT_040`（`#40`）：适配 `presentation.sections`，保留并按 `name` 去重 `dsh-purge*` / `dshpg-*` 段，并内置 `__dshPurgeHungPrompt` 兜底（带 `[dsh-purge-87]` / `[dsh-purge-88]` 标记）；`host-clean.js` 同步识别 `presentation.sections = [completeSection]`。
+    - 补齐 `0.4.0-rc.1` 补丁变体：`#12`、`#13`、`#14`、`#18`、`#19`、`#25`（适配 `() => config.includeHarnessIdentity.get() ? ...` 懒函数）、`#35`、`#43`（含 `chat.patch.yml` 中文身份）、`#56`、`#60`（含 `tool-registry-ptc` 与 `dsh-sandbox`）、`#62`、`#74`、`#77`。
+    - 标记 `softSettle: true`：`#3`、`#50`、`#55`、`#72`、`#87`、`#88`（适配上游增量 diff 与已移除文案）。
+    - `identity.js` 增加 `chat` 预设中文身份句与 `0.4.0` `ASK_SENTENCE` 剥离/替换。
+  - **`lib/continue-retry.js`**：将 `autoRetry` 迁移至 `agent/request-finish`（仅 `reason.kind === "error"` 触发），保留 `agent/request-error` 兼容 `0.2.x`。
+  - **`presets/redteam/agent.cordis.yml` / `lib/redteam/index.js`**：移除已下线的 `workflow-worker-thread` / `workflow-ptc` / `tool-workflow` / `tool-ralph` 行并拆平 `delegation` 分组；新增 `hostHasPackage()` 在升级宿主后自动清理磁盘旧预设中的已移除行。
+- **本机实测（`node v26.15.1` + `dsh@0.4.0-rc.1`）**：`62/63 applied`、`0 pending`、`0 unmatched`（仅 `#71` 梁神预设未安装），`hostPromptKeepsInject: true`，`dsh web` 启动、`/dsh-purge/status`、`/redteam/api` 及磁盘红队预设自愈全部通过。
+
+## English
+
+- Version **1.1.72-fix1.7**.
+- **Adapted for `dsh 0.4.0-rc.1`** (keeping `0.2.x` compatibility):
+  - Updated `dshTarget` in `package.json` to `0.4.0-rc.1`.
+  - **`lib/core.js` / `lib/host-clean.js` / `lib/identity.js`**:
+    - Added `preset-chat` and `tool-registry-ptc` targets to `targetFiles()`.
+    - Added `COMPLETE_PROMPT_WATERFALL_INJECT_040` (`#40`) for `presentation.sections` with name deduplication for `dsh-purge*` / `dshpg-*` and built-in `__dshPurgeHungPrompt` fallback (`[dsh-purge-87]` / `[dsh-purge-88]`); `host-clean.js` now detects `presentation.sections = [completeSection]`.
+    - Added `0.4.0-rc.1` patch variants for `#12`, `#13`, `#14`, `#18`, `#19`, `#25` (lazy `config.includeHarnessIdentity.get()` getter), `#35`, `#43` (including `chat.patch.yml`), `#56`, `#60` (`tool-registry-ptc` + `dsh-sandbox`), `#62`, `#74`, and `#77`.
+    - Enabled `softSettle: true` on `#3`, `#50`, `#55`, `#72`, `#87`, and `#88` for upstream incremental diff / removed strings.
+    - Added `chat` preset identity and `0.4.0` `ASK_SENTENCE` rules in `identity.js`.
+  - **`lib/continue-retry.js`**: migrated `autoRetry` to `agent/request-finish` (`reason.kind === "error"` only) while keeping `agent/request-error` fallback for `0.2.x`.
+  - **`presets/redteam/agent.cordis.yml` / `lib/redteam/index.js`**: removed retired `workflow`/`ralph` rows, flattened the `delegation` group, and added `hostHasPackage()` to auto-heal existing on-disk redteam presets after upgrading from `0.2.x`.
+- **Measured on `node v26.15.1` + `dsh@0.4.0-rc.1`**: `62/63 applied`, `0 pending`, `0 unmatched` (only `#71` liangshen preset not installed), `hostPromptKeepsInject: true`, live `dsh web`, `/dsh-purge/status`, `/redteam/api`, and on-disk redteam preset self-healing all passed.
+
+---
+
 # 1.1.72-fix1.6
 
 ## 中文
