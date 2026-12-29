@@ -270,112 +270,81 @@
         headChars: 4096
         tailChars: 1024
 
-# ── delegation and workflows ────────────────────────────────────────────────
+# ── delegation ──────────────────────────────────────────────────────────────
 
 # The `subagents` registry and its spawn/fork backends live in the HOST
 # composition: the registry is a process singleton whose cross-session queries
 # the api-proxy serves to the browser, and a provider name may only be
 # registered once. This preset contributes the delegation TOOLS, which resolve
 # that host registry.
-#
-# `workflows` is different — nothing outside an agent reads it — so every row
-# that reaches it shares one entry-local realm here, and a consumer left
-# outside would resolve a host registry this preset does not populate.
-- id: delegation
-  name: cordis:group
-  group: true
-  isolate:
-    workflowEngine: true
+# 官方 experimental-agent-team-profile 会在 profile 层 disabled 掉同名行。
+# 红队必须显式 disabled: false，否则只有 spawn_teammate，指挥按 subagent 派活会失败。
+- id: tool-subagent-control
+  name: '@deepseek-ai/dsh-tool-subagent-control'
+  disabled: false
+
+# 0.2.2 起 @deepseek-ai/dsh-tool-subagent-control 删掉了 ./list-agents 子路径导出，
+# list_agents 改由上面的 dsh-tool-subagent-control 主入口注册。这一行留着会让整个预设
+# 「declared but broken: ... list-agents ... never started」，所以只保留说明、不再声明。
+# （0.2.1 及更早想要单独这一行的话，自行加回：
+#   - id: tool-subagent-list-agents
+#     name: '@deepseek-ai/dsh-tool-subagent-control/list-agents'
+# ）
+
+- id: tool-subagent
+  name: '@deepseek-ai/dsh-tool-subagent'
+  disabled: false
   config:
-    # 官方 experimental-agent-team-profile 会在 profile 层 disabled 掉同名行。
-    # 红队必须显式 disabled: false，否则只有 spawn_teammate，指挥按 subagent 派活会失败。
-    - id: tool-subagent-control
-      name: '@deepseek-ai/dsh-tool-subagent-control'
-      disabled: false
+    provider: spawn
+    toolName: subagent
+    # 0.2.1 与 0.2.2 的键名不同，而未知键只会被 zod 静默丢弃（只有 persona/toolFilter 会抛）：
+    #   0.2.1-rc.4 → modelSelectionSettings
+    #   0.2.2-rc.1 → modelSelection + modelDiscovery
+    # 三个都写，各自版本认自己认得的那几个，两个内核上行为一致。
+    modelSelectionSettings: true
+    modelSelection: true
+    modelDiscovery: true
+    # 子智能体是角色执行者（信息收集/资产梳理/漏洞发现/漏洞利用/内网渗透），**必须是叶子节点**。
+    # dsh 0.2.1 起 dsh-tool-subagent 的 Config 只剩 provider/toolName/modelSelection/
+    # modelDiscovery/agentOptions/agentPreset/allowedAgentPresets/maxDepth；
+    # toolFilter、persona 直接抛错，modelSelectionSettings、backgroundMode 静默丢弃。
+    # toolFilter、persona 会直接抛：
+    #   tool-subagent: toolFilter is no longer supported; configure persona and tool plugins
+    #   in an Agent Preset and select it with agentPreset (spawn only)
+    # 整个预设因此「加载失败」。叶子约束改由 maxDepth 承担（子智能体在 depth=maxDepth 时
+    # 会被拦下并收到"不要再委派"的运行时提示），不再依赖工具表裁剪。
+    maxDepth: 1
 
-    # 0.2.2 起 @deepseek-ai/dsh-tool-subagent-control 删掉了 ./list-agents 子路径导出，
-    # list_agents 改由上面的 dsh-tool-subagent-control 主入口注册。这一行留着会让整个预设
-    # 「declared but broken: ... list-agents ... never started」，所以只保留说明、不再声明。
-    # （0.2.1 及更早想要单独这一行的话，自行加回：
-    #   - id: tool-subagent-list-agents
-    #     name: '@deepseek-ai/dsh-tool-subagent-control/list-agents'
-    # ）
+# Fork omits model selection so provider/model stay equal to the parent and
+# the inherited history remains eligible for KV Cache reuse. This preset
+# keeps fork continuable; parent and child inherit the same messaging tool,
+# while the parent id and return guidance follow the inherited history.
+- id: tool-subagent-fork
+  name: '@deepseek-ai/dsh-tool-subagent'
+  disabled: false
+  config:
+    provider: fork
+    toolName: subagent_fork
 
-    - id: tool-subagent
-      name: '@deepseek-ai/dsh-tool-subagent'
-      disabled: false
-      config:
-        provider: spawn
-        toolName: subagent
-        # 0.2.1 与 0.2.2 的键名不同，而未知键只会被 zod 静默丢弃（只有 persona/toolFilter 会抛）：
-        #   0.2.1-rc.4 → modelSelectionSettings
-        #   0.2.2-rc.1 → modelSelection + modelDiscovery
-        # 三个都写，各自版本认自己认得的那几个，两个内核上行为一致。
-        modelSelectionSettings: true
-        modelSelection: true
-        modelDiscovery: true
-        # 子智能体是角色执行者（信息收集/资产梳理/漏洞发现/漏洞利用/内网渗透），**必须是叶子节点**。
-        # dsh 0.2.1 起 dsh-tool-subagent 的 Config 只剩 provider/toolName/modelSelection/
-        # modelDiscovery/agentOptions/agentPreset/allowedAgentPresets/maxDepth；
-        # toolFilter、persona 直接抛错，modelSelectionSettings、backgroundMode 静默丢弃。
-        # toolFilter、persona 会直接抛：
-        #   tool-subagent: toolFilter is no longer supported; configure persona and tool plugins
-        #   in an Agent Preset and select it with agentPreset (spawn only)
-        # 整个预设因此「加载失败」。叶子约束改由 maxDepth 承担（子智能体在 depth=maxDepth 时
-        # 会被拦下并收到"不要再委派"的运行时提示），不再依赖工具表裁剪。
-        maxDepth: 1
+# Production dsh does not install these optional providers. Install the
+# matching Bundle in this Profile and restart the Host, then copy this
+# preset and remove `disabled` from the matching tool row. Host availability
+# alone grants no tool.
+- id: tool-subagent-codex
+  name: '@deepseek-ai/dsh-tool-subagent'
+  disabled: true
+  config:
+    provider: codex
+    toolName: subagent_codex
+    maxDepth: provider-managed
 
-    # Fork omits model selection so provider/model stay equal to the parent and
-    # the inherited history remains eligible for KV Cache reuse. This preset
-    # keeps fork continuable; parent and child inherit the same messaging tool,
-    # while the parent id and return guidance follow the inherited history.
-    - id: tool-subagent-fork
-      name: '@deepseek-ai/dsh-tool-subagent'
-      disabled: false
-      config:
-        provider: fork
-        toolName: subagent_fork
-
-    # Production dsh does not install these optional providers. Install the
-    # matching Bundle in this Profile and restart the Host, then copy this
-    # preset and remove `disabled` from the matching tool row. Host availability
-    # alone grants no tool.
-    - id: tool-subagent-codex
-      name: '@deepseek-ai/dsh-tool-subagent'
-      disabled: true
-      config:
-        provider: codex
-        toolName: subagent_codex
-        maxDepth: provider-managed
-
-    - id: tool-subagent-claude-code
-      name: '@deepseek-ai/dsh-tool-subagent'
-      disabled: true
-      config:
-        provider: claude-code
-        toolName: subagent_claude_code
-        maxDepth: provider-managed
-
-    - id: workflow-worker-thread
-      name: '@deepseek-ai/dsh-workflow-worker-thread'
-      # web 配置通常不装 worker-thread 引擎；未启动会导致整个预设 broken、模式下拉被过滤。
-      disabled: true
-      config:
-        provider: spawn
-
-    - id: workflow-ptc
-      name: '@deepseek-ai/dsh-workflow-ptc'
-      config:
-        provider: spawn
-
-    - id: tool-workflow
-      name: '@deepseek-ai/dsh-tool-workflow'
-
-    - id: tool-ralph
-      name: '@deepseek-ai/dsh-tool-ralph'
-      config:
-        subagentProvider: spawn
-        maxRounds: 64
+- id: tool-subagent-claude-code
+  name: '@deepseek-ai/dsh-tool-subagent'
+  disabled: true
+  config:
+    provider: claude-code
+    toolName: subagent_claude_code
+    maxDepth: provider-managed
 
 # ── remaining model-facing rows ─────────────────────────────────────────────
 
